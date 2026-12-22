@@ -1,32 +1,30 @@
-# Agent B — T2 Frontend storefront (branch t2/frontend-store)
+# Agent B — status (T2 storefront, T5 admin)
 
 ## Done
-- Scaffolded Next.js 15.5.31 (create-next-app@15, ts/tailwind/eslint/app/src-dir, `@/*` alias); deleted its `.git`.
-- `src/lib/types.ts` — TS types mirroring §3 contract exactly (Product/Order/Page/Stats/SyncRun + request shapes).
-- `src/lib/mock.ts` — 20 products (10× Бытовая техника RAGEX/Electrolux/Beko RT-001…, 10× Спорт и отдых KELME/FN/Joma SP-001…), prices 500–500000 kopecks, stock 0–50 with 5 items ≤3; 5 orders NEW/PAID/SHIPPED/DONE/CANCELLED, 1–3 items each; 2 sync runs.
-- `src/lib/api.ts` — typed fetch client (`NEXT_PUBLIC_API_BASE`), all 12 exports (getProducts/getProduct/createProduct/updateProduct/deleteProduct/getOrders/getOrder/createOrder/updateOrderStatus/runSync/getSyncRuns/getStats), each with in-memory mock fallback (`NEXT_PUBLIC_USE_MOCK=true`); ApiError parses `{error:{code,message}}`.
-- `src/lib/cart.tsx` — cart context, localStorage persistence (hydration-safe), add/setQty/remove/clear, totals.
-- `src/lib/format.ts` — price formatting from kopecks (₽/Br by currency).
-- Components: Header (Каталог/Корзина+badge/Админ), ProductCard (placeholder image, price, stock badge), Pagination.
-- Pages under `src/app/(store)/`: `/` catalog (grid, 300ms debounced search, category chips, pagination size 12), `/product/[id]` (detail, qty selector, В корзину), `/cart` (line items, qty edit, totals per currency, checkout form → createOrder → success screen with order number).
-- Layout: Russian UI (`lang="ru"`), system sans font, Tailwind v4; `frontend/.env.local` with `NEXT_PUBLIC_USE_MOCK=true` (gitignored via root `.env.local` rule).
+### T2 — storefront (t2/frontend-store @ 57d876e)
+- Next.js 15.5.31 scaffold; lib: types (§3 mirror), mock (20 products/5 orders/2 sync runs), api (12 exports, mock fallback via NEXT_PUBLIC_USE_MOCK), cart, format (₽/Br); Header/ProductCard/Pagination; pages / /product/[id] /cart; Russian UI, system sans.
+### T5 — admin (t5/frontend-admin @ 6a6d466)
+- `/admin` layout group + AdminSidebar (active-state nav, no guard); dashboard: 4 stat cards from getStats() + category breakdown bars (plain divs).
+- `/admin/products`: table (name/brand/category/price/stock/source), debounced search, create/edit modal (client validation + §3 error `code: message` inline), delete with confirm.
+- `/admin/orders`: table, status dropdown → updateOrderStatus (PATCH), row click → detail drawer (items/total/customer).
+- `/admin/sync`: "Запустить синхронизацию WB" → runSync(); polls getSyncRuns() every 2s while RUNNING until terminal; run history table.
 
 ## Verify
+T5 (plan commands):
 ```
-$ cd frontend && npm run build   # exit 0
-✓ Compiled successfully · Linting and checking validity of types ✓
-Route (app): / (static), /cart (static), /product/[id] (dynamic)
-$ npm run dev (bg) + curl
-Каталог: grep found (3 matches)
-/ -> 200  /product/1 -> 200  /cart -> 200
-dev server killed after verify
+$ cd frontend && npm run build
+EXIT=0 — ✓ Compiled successfully · Linting and checking validity of types ✓
+Routes (app): /admin /admin/products /admin/orders /admin/sync (static)
+$ npm run dev (bg, mock) + curl status codes
+/admin -> 200  /admin/products -> 200  /admin/orders -> 200  /admin/sync -> 200
+grep -io "admin" on /admin: 20× admin, 6× Admin; storefront / /cart /product/1 -> 200; dev log clean
 ```
+T2: build exit 0; / /product/1 /cart -> 200 (details in git history).
 
 ## Deviations
-- Removed scaffold `src/app/page.tsx` (superseded by `(store)/page.tsx` to avoid `/` conflict).
-- Replaced scaffold Geist Google-font with system sans stack (no network needed at build).
-- Cart totals grouped per currency (cart can mix BYN/RUB items); Order has no currency field in frozen contract.
+- T2: removed scaffold page.tsx (→ (store)/); Geist → system sans; cart totals grouped per currency.
+- T5: revenue/order totals rendered as ₽ (contract has no currency on Order/Stats); delete confirm via window.confirm; admin product list fetched size=200, no pagination (demo).
 
 ## Open questions
-- Order.totalCents is currency-less in the contract; success screen displays it as ₽. Fine while seed is RUB-dominated; revisit if BYN orders appear.
-- Admin link in header points to `/admin` (T5) — currently 404 until T5 lands.
+- Order/Stats currency-less: revenue shown as ₽; revisit if BYN orders appear.
+- Admin guard: none (demo, per plan).
