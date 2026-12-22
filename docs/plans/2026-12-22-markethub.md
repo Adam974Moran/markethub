@@ -39,23 +39,23 @@ markethub/
 
 Ownership rules: an agent edits ONLY its directories. Cross-cutting fixes (root files, other dirs) → report in status file, main session applies.
 
-## 2. Branch map
+## 2. Branch map & execution order (SEQUENTIAL — llama-server max threads = 1)
 
-```
-main            ← T0 (main session)
-├── t1/backend-core    (Agent A, wave 1)
-├── t2/frontend-store  (Agent B, wave 1)
-├── t3/infra-docs      (Agent C, wave 1)
-│   wave gate G1: merge t1,t2,t3 → main (main session)
-├── t4/backend-sync    (Agent A, wave 2, from main)
-├── t5/frontend-admin  (Agent B, wave 2, from main)
-│   wave gate G2: merge t4,t5 → main (main session)
-T6 integration    (main session, on main)
-T7 e2e+docs        (Agent C, from main)
-T8 final           (main session, on main)
-```
+Worktrees: main = `~/projects/markethub` · t1 = `~/projects/mh-t1` · t2 = `~/projects/mh-t2` · t3 = `~/projects/mh-t3` (t4/t5 branches created at G1; reuse mh-t1/mh-t2 worktrees via checkout).
 
-Parallel agents never share a branch → no git index lock contention.
+Order — ONE subagent at a time, wait for each result + §4b snapshot before next:
+1. **T1** (Agent A @ mh-t1, branch `t1/backend-core`)
+2. **T2** (Agent B @ mh-t2, branch `t2/frontend-store`)
+3. **T3** (Agent C @ mh-t3, branch `t3/infra-docs`)
+4. **G1** (main session): merge t1,t2,t3 → main; quick verify; create `t4/backend-sync`, `t5/frontend-admin` from main
+5. **T4** (Agent A, branch `t4/backend-sync`)
+6. **T5** (Agent B, branch `t5/frontend-admin`)
+7. **G2** (main session): merge t4,t5 → main; quick verify
+8. **T6** integration (main session, on main)
+9. **T7** (Agent C, from main)
+10. **T8** final (main session, on main)
+
+Each agent works in its own worktree → no checkout/index conflicts even if runs overlap.
 
 ## 3. API contract (FROZEN after T0)
 
