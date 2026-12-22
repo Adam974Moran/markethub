@@ -1,32 +1,26 @@
-# Agent A — T1 Backend core (branch t1/backend-core)
+# Agent A — T4 WB sync (branch t4/backend-sync)
 
 ## Done
-- `backend/pom.xml`: parent 3.3.6, Java 17, web/data-jpa/validation/postgresql/flyway-core/flyway-database-postgresql/test, no Lombok (records for DTOs).
-- Flyway `V1__schema.sql` (products, orders, order_items, sync_runs per T1 step 3) + `V2__seed.sql` (20 products: 10× Бытовая техника, 10× Спорт и отдых; 4 items stock ≤3; 5 orders NEW/PAID/SHIPPED/DONE/CANCELLED, 1–3 items each, totals computed via SQL UPDATE).
-- `application.yml`: env-driven datasource (defaults per .env.example, password pg2026x9q), flyway enabled, ddl-auto=validate, port 8080, context-path /api; CORS bean allowing http://localhost:3000 (GET/POST/PUT/PATCH/DELETE).
-- Entities (Product, Order, OrderItem, SyncRun) + repositories (ProductRepository paged search/filter + category counts + low-stock; OrderRepository status filter + revenue sum; SyncRunRepository desc).
-- DTO records mirroring §3 exactly: ProductDto, OrderDto, OrderItemDto, SyncRunDto, StatsDto (+CategoryCount), Page<T>, request records with bean validation.
-- Services: ProductService (CRUD, paged search, duplicate-sku 409), OrderService (create computes names/prices/total from products, status transition), StatsService (counts, revenue=PAID/SHIPPED/DONE, lowStock≤3, byCategory), SyncService (minimal RUNNING run for T1 contract; real sync in T4).
-- Controllers: /products (GET list/get, POST 201, PUT, DELETE 204), /orders (GET list/get, POST 201, PATCH status), /sync (POST run 202, GET runs), /stats.
-- GlobalExceptionHandler: §3 error format `{error:{code,message}}` — 400 VALIDATION_ERROR, 404 NOT_FOUND, 409 CONFLICT, 500 INTERNAL_ERROR (+ NoResourceFound → 404).
-- Tests (no DB): @WebMvcTest ProductControllerTest (6 tests: list shape, 404, 400 validation ×2, 201 create, 204 delete); OrderServiceTest (total computation, unknown product 404); StatsServiceTest (aggregation, empty). 10 tests, 0 failures.
-- Dev postgres up via infra/docker-compose.dev.yml; app ran, curl-verified /api/products (RT-001 present), /api/stats (productCount=20), /api/orders, /api/sync/run; app stopped, postgres left running.
+- `wb/` package: `WbSyncClient` interface; `MockWbSyncClient` (fixture `src/main/resources/wb-search-fixture.json`, 5 WB-shaped products — main/resources per T1 open item, needed at runtime); `LiveWbSyncClient` (Spring RestClient, §3 endpoint + `dest=-1257786`, 5s connect/read timeouts, errors → `WbSyncException` → SyncRun FAILED + message); `WbSearchResponse`/`WbProduct` records (unknown fields ignored).
+- `WbSyncConfig`: WB_LIVE=true → live client, else WB_SYNC_MOCK=true (default) → mock. `application.yml`: `wb.sync.{mock,live,query,url}` env-driven (WB_SYNC_MOCK/WB_LIVE/WB_SYNC_QUERY/WB_SEARCH_URL).
+- `WbProductMapper` per §3: name→name, brand→brand, salePriceU||priceU→priceCents (kopecks), currency=RUB, id→externalId, source=WB, category=query term, imageUrl best-effort/null. Upsert by externalId via new `ProductRepository.findByExternalId`.
+- `SyncService` (stub replaced): creates SyncRun(RUNNING), captures RUNNING snapshot for the 202 payload, delegates to new `@Async` `SyncWorker` (`@EnableAsync` on app) → fetch+upsert → OK/FAILED + upsertedCount + finishedAt. `SyncController` unchanged (already 202 + desc list).
 
 ## Verify
 ```
-Tests run: 10, Failures: 0, Errors: 0, Skipped: 0  (surefire)
-mvn -q test            → exit 0 (BUILD SUCCESS)
-mvn -q -DskipTests package → exit 0 (target/markethub-0.1.0-SNAPSHOT.jar)
-curl /api/products?size=3 → {"items":[{"id":1,"sku":"RT-001",...}]}  (RT-001 present)
-curl /api/stats → {"productCount":20,"orderCount":5,"revenueCents":150100,"lowStockCount":4,...}
-curl /api/products/999 → 404
+mvn -q test → exit 0; Tests run: 22, Failures: 0, Errors: 0 (T1's 10 + new 12: mapper 3, sync 5, controller 4)
+POST /api/sync/run {"source":"WB","limit":5} → 202 {"id":2,"status":"RUNNING","upsertedCount":0,...}
+GET /api/sync/runs (+2.5s) → id=2 OK upsertedCount=5; re-run id=3 OK upsertedCount=5 (upsert by externalId, no dupes)
+GET /api/products?search=KELME → 200 (regression)
+WB_LIVE=true run id=4 → FAILED "WB search request failed: 403 Forbidden: [no body]" (geo-block; mock path green)
 ```
-Note: JAVA_HOME=/opt/homebrew/opt/openjdk@17 required (system default is Java 27; spring-boot toolchain needs 17).
 
 ## Deviations
-- SyncService is a stub in T1 (creates SyncRun RUNNING, no upsert work) — full WB sync is T4 per plan; contract endpoints exist so T4 only adds client/mapper/async.
-- Order number generation: random ORD-###### with existsByNumber retry (no sequence in schema).
-- Added NoResourceFoundException → 404 mapping (not in §3 error table; keeps unknown paths from becoming 500).
+- Search query term: §3 request body has only source+limit → query term comes from config `wb.sync.query` (env WB_SYNC_QUERY, default "кроссовки"); category = that term. Contract unchanged, no §3 changelog line.
+- Mappings beyond §3 list (entity requires non-null): sku="WB-"+externalId, stock=qty||0, priceCents=0 if both price fields absent (best-effort).
+- Async worker is a separate bean (`SyncWorker`) — @Async self-invocation is not proxied; SyncService delegates to it.
+- Live WB check: 403 from this network even with browser UA (geo-block, not shape) → exercised FAILED path in prod; fixture-pinned mock path is the verified one.
 
 ## Open questions
-- None blocking. T4: confirm WB fixture location (src/test/resources) is acceptable for mock client reuse at runtime (test resources not on main classpath — may need main/resources fixture instead).
+- Dev DB retains T1 stub run id=1 stuck RUNNING (historical, harmless).
+- Live WB shape/geo: re-verify from RU/EU network or proxy when convenient.
