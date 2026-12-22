@@ -11,12 +11,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SyncService {
-    private final SyncRunRepository repo;
 
-    public SyncService(SyncRunRepository repo) {
+    private static final int DEFAULT_LIMIT = 20;
+
+    private final SyncRunRepository repo;
+    private final SyncWorker worker;
+
+    public SyncService(SyncRunRepository repo, SyncWorker worker) {
         this.repo = repo;
+        this.worker = worker;
     }
 
+    /** Create SyncRun(RUNNING) and hand off fetch+upsert to the async worker; returns 202 payload. */
     @Transactional
     public SyncRunDto run(SyncRunRequest req) {
         SyncRun run = new SyncRun();
@@ -25,7 +31,11 @@ public class SyncService {
         run.setStartedAt(Instant.now());
         run.setUpsertedCount(0);
         run.setMessage(null);
-        return Mappers.toDto(repo.save(run));
+        SyncRun saved = repo.save(run);
+        // capture the RUNNING snapshot before handing off; the async worker mutates the entity
+        SyncRunDto dto = Mappers.toDto(saved);
+        worker.execute(saved, req.limit() == null ? DEFAULT_LIMIT : req.limit());
+        return dto;
     }
 
     @Transactional(readOnly = true)
