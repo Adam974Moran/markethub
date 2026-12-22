@@ -1,0 +1,25 @@
+# MarketHub backend image — multi-stage Maven build → JRE runtime
+# Build context: repo root (see docker-compose.yml / ci.yml)
+#   docker build -f infra/Dockerfile.backend -t markethub-backend .
+
+# ---- build stage ----
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+
+# Cache dependencies first
+COPY backend/pom.xml ./pom.xml
+RUN mvn -q -B dependency:go-offline
+
+COPY backend/ ./
+RUN mvn -q -B -DskipTests package
+
+# ---- runtime stage ----
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+
+# spring-boot-maven-plugin repackage leaves exactly one executable jar
+# (the pre-repackage artifact is renamed *.jar.original and does not match)
+COPY --from=build /build/target/*.jar /app/app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
