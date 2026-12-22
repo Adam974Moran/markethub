@@ -14,7 +14,8 @@ COPY backend/ ./
 RUN mvn -q -B -DskipTests package
 
 # ---- runtime stage ----
-FROM eclipse-temurin:17-jre-alpine
+# NOTE: 17-jre-alpine is amd64-only (no arm64 manifest) — use multi-arch 17-jre
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 
 # spring-boot-maven-plugin repackage leaves exactly one executable jar
