@@ -55,32 +55,32 @@ test.describe("Catalog", () => {
     ).json();
 
     const search = page.getByPlaceholder("Поиск: название, бренд, артикул…");
-    await search.fill("KELME");
+    await search.fill("Kelmex");
     // Frontend debounces 300ms before hitting the API.
     await page.waitForResponse(
-      (r) => r.url().includes("/api/products") && r.url().includes("search=KELME"),
+      (r) => r.url().includes("/api/products") && r.url().includes("search=Kelmex"),
       { timeout: 10_000 },
     );
     await expect(cards.first()).toBeVisible({ timeout: 10_000 });
 
-    // Every rendered card must be a KELME product (brand is the first
+    // Every rendered card must be a Kelmex product (brand is the first
     // div.text-xs.text-neutral-500 inside each card link).
     const brands = await cards
       .locator("div.text-xs.text-neutral-500")
       .allTextContents();
     expect(brands.length).toBeGreaterThanOrEqual(1);
     for (const brand of brands) {
-      expect(brand.toUpperCase()).toContain("KELME");
+      expect(brand.toUpperCase()).toContain("KelmexX");
     }
 
     // API agrees: filtered results are a non-empty strict subset of the catalog.
     const filtered = await (
-      await request.get(`${API}/api/products?search=KELME&page=0&size=200`)
+      await request.get(`${API}/api/products?search=Kelmex&page=0&size=200`)
     ).json();
     expect(filtered.total).toBeGreaterThanOrEqual(1);
     expect(filtered.total).toBeLessThan(all.total);
     for (const item of filtered.items) {
-      expect(item.brand.toUpperCase()).toContain("KELME");
+      expect(item.brand.toUpperCase()).toContain("KelmexX");
     }
   });
 });

@@ -10,8 +10,6 @@ public record ProductDto(
         String currency,
         int stock,
         String imageUrl,
-        String source,
-        String externalId,
         String updatedAt
 ) {
 }

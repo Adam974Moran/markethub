@@ -3,8 +3,7 @@ import { test, expect } from "@playwright/test";
 const API = "http://localhost:8080";
 
 /**
- * Admin panel: product CRUD (create + cleanup), order status change,
- * WB sync trigger → terminal OK run.
+ * Admin panel: product CRUD (create + cleanup), order status change.
  */
 test.describe("Admin", () => {
   test("created product appears in table and can be deleted", async ({
@@ -36,7 +35,7 @@ test.describe("Admin", () => {
     expect(created.total).toBe(1);
     expect(created.items[0].name).toBe(name);
     expect(created.items[0].priceCents).toBe(1234);
-    expect(created.items[0].currency).toBe("RUB");
+    expect(created.items[0].currency).toBe("BYN");
     expect(created.items[0].stock).toBe(5);
 
     // It appears in the admin table (search is debounced 300ms).
@@ -91,44 +90,6 @@ test.describe("Admin", () => {
     );
   });
 
-  test("triggering WB sync produces a new OK run", async ({ page, request }) => {
-    await page.goto("/admin/sync");
-    const button = page.getByRole("button", {
-      name: "Запустить синхронизацию WB",
-    });
-    await expect(button).toBeVisible({ timeout: 15_000 });
-
-    const runsBefore = await (await request.get(`${API}/api/sync/runs`)).json();
-    const maxBefore = runsBefore.length
-      ? Math.max(...runsBefore.map((r: { id: number }) => r.id))
-      : 0;
-
-    await button.click();
-
-    // The page polls every 2s while a run is RUNNING; the newest run
-    // (highest id) must reach terminal status "Успех" (OK).
-    const rows = page.locator("tbody tr");
-    await expect
-      .poll(
-        async () => {
-          if ((await rows.count()) === 0) return false;
-          const first = rows.first();
-          const id = Number(
-            (await first.locator("td").nth(0).innerText()).trim(),
-          );
-          const status = (await first.locator("td").nth(2).innerText()).trim();
-          return id > maxBefore && status === "Успех";
-        },
-        { timeout: 20_000, intervals: [750] },
-      )
-      .toBe(true);
-
-    // API confirms: history grew by exactly one OK run with upserts.
-    const runsAfter = await (await request.get(`${API}/api/sync/runs`)).json();
-    expect(runsAfter.length).toBe(runsBefore.length + 1);
-    expect(runsAfter[0].status).toBe("OK");
-    expect(runsAfter[0].upsertedCount).toBeGreaterThanOrEqual(1);
-  });
 });
 
 const STATUS_LABEL = {

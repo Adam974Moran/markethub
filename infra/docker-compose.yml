@@ -31,7 +31,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-markethub}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pg2026x9q}
-      WB_SYNC_MOCK: ${WB_SYNC_MOCK:-true}
     ports:
       - "8080:8080"
     depends_on:

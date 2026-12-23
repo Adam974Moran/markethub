@@ -112,7 +112,7 @@ export default function AdminOrdersPage() {
                 >
                   <td className="px-4 py-3 font-medium text-neutral-900">{o.number}</td>
                   <td className="px-4 py-3">{o.customerName}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{formatPrice(o.totalCents, "RUB")}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{formatPrice(o.totalCents, "BYN")}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-neutral-500">{formatDate(o.createdAt)}</td>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-2">
@@ -185,11 +185,11 @@ export default function AdminOrdersPage() {
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{it.name}</span>
                         <span className="text-xs text-neutral-500">
-                          {it.qty} × {formatPrice(it.priceCents, "RUB")}
+                          {it.qty} × {formatPrice(it.priceCents, "BYN")}
                         </span>
                       </span>
                       <span className="whitespace-nowrap font-semibold">
-                        {formatPrice(it.qty * it.priceCents, "RUB")}
+                        {formatPrice(it.qty * it.priceCents, "BYN")}
                       </span>
                     </li>
                   ))}
@@ -198,7 +198,7 @@ export default function AdminOrdersPage() {
 
               <div className="flex items-center justify-between border-t border-neutral-200 pt-4">
                 <span className="text-sm text-neutral-500">Итого</span>
-                <span className="text-lg font-bold">{formatPrice(selected.totalCents, "RUB")}</span>
+                <span className="text-lg font-bold">{formatPrice(selected.totalCents, "BYN")}</span>
               </div>
             </div>
           </div>

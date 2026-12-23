@@ -41,7 +41,6 @@ class OrderServiceTest {
         p.setPriceCents(priceCents);
         p.setCurrency("BYN");
         p.setStock(5);
-        p.setSource("MANUAL");
         return p;
     }
 

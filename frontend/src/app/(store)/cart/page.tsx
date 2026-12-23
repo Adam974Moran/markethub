@@ -7,8 +7,6 @@ import type { Currency, Order } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 import { useCart } from "@/lib/cart";
 
-const SYMBOL: Record<Currency, string> = { RUB: "₽", BYN: "Br" };
-
 export default function CartPage() {
   const { items, ready, totalCents, setQty, remove, clear } = useCart();
 
@@ -17,7 +15,7 @@ export default function CartPage() {
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Order | null>(null);
 
-  // Totals grouped by currency (cart may mix BYN/RUB items).
+  // Totals grouped by currency (single-currency app: everything is BYN).
   const byCurrency = new Map<Currency, number>();
   for (const it of items) {
     byCurrency.set(it.currency, (byCurrency.get(it.currency) ?? 0) + it.qty * it.priceCents);
@@ -57,7 +55,7 @@ export default function CartPage() {
         <p className="mt-2 text-emerald-800">
           Номер заказа: <span className="font-semibold">{placed.number}</span>
           <br />
-          Сумма: {formatPrice(placed.totalCents, "RUB")}
+          Сумма: {formatPrice(placed.totalCents, "BYN")}
         </p>
         <p className="mt-1 text-sm text-emerald-700">
           Менеджер свяжется с вами для подтверждения.
@@ -153,7 +151,7 @@ export default function CartPage() {
               <dd>
                 {totals.map(([cur, sum]) => (
                   <div key={cur}>
-                    {sum.toLocaleString("ru-RU", { minimumFractionDigits: 2 })} {SYMBOL[cur]}
+                    {formatPrice(sum, cur)}
                   </div>
                 ))}
               </dd>
@@ -163,7 +161,7 @@ export default function CartPage() {
               <dd>
                 {totals.map(([cur, sum]) => (
                   <div key={cur}>
-                    {sum.toLocaleString("ru-RU", { minimumFractionDigits: 2 })} {SYMBOL[cur]}
+                    {formatPrice(sum, cur)}
                   </div>
                 ))}
               </dd>

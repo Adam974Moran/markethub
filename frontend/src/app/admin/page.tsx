@@ -77,7 +77,7 @@ export default function AdminDashboardPage() {
         <StatCard label="Заказы" value={String(stats.orderCount)} />
         <StatCard
           label="Выручка"
-          value={formatPrice(stats.revenueCents, "RUB")}
+          value={formatPrice(stats.revenueCents, "BYN")}
           hint="без отменённых заказов"
         />
         <StatCard

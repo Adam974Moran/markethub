@@ -49,8 +49,6 @@ public class ProductService {
         p.setCurrency(req.currency());
         p.setStock(req.stock());
         p.setImageUrl(req.imageUrl());
-        p.setSource("MANUAL");
-        p.setExternalId(null);
         p.setUpdatedAt(Instant.now());
         return Mappers.toDto(repo.save(p));
     }

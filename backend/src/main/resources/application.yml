@@ -13,10 +13,3 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
-
-wb:
-  sync:
-    mock: ${WB_SYNC_MOCK:true}
-    live: ${WB_LIVE:false}
-    query: ${WB_SYNC_QUERY:кроссовки}
-    url: ${WB_SEARCH_URL:https://search.wb.ru/exactmatch/ru/common/v5/search}

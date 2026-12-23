@@ -79,7 +79,7 @@ export default function CatalogPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Каталог</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Товары из магазина и Wildberries
+          Товары из магазина
         </p>
       </div>
 

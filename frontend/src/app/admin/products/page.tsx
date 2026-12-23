@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, createProduct, deleteProduct, getProducts, updateProduct } from "@/lib/api";
-import type { Currency, Product, ProductCreate, ProductSource } from "@/lib/types";
+import type { Currency, Product, ProductCreate } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 
 const PAGE_SIZE = 200;
 const SEARCH_DEBOUNCE_MS = 300;
-
-const SOURCE_LABEL: Record<ProductSource, string> = { WB: "WB", MANUAL: "Вручную" };
 
 type FormState = {
   sku: string;
@@ -27,7 +25,7 @@ const EMPTY_FORM: FormState = {
   brand: "",
   category: "",
   price: "",
-  currency: "RUB",
+  currency: "BYN",
   stock: "",
   imageUrl: "",
 };
@@ -197,7 +195,6 @@ export default function AdminProductsPage() {
                 <th className="px-4 py-3">Категория</th>
                 <th className="px-4 py-3">Цена</th>
                 <th className="px-4 py-3">Остаток</th>
-                <th className="px-4 py-3">Источник</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -218,15 +215,6 @@ export default function AdminProductsPage() {
                       }`}
                     >
                       {p.stock}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        p.source === "WB" ? "bg-violet-100 text-violet-700" : "bg-neutral-100 text-neutral-700"
-                      }`}
-                    >
-                      {SOURCE_LABEL[p.source]}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -285,13 +273,6 @@ export default function AdminProductsPage() {
                 <div>
                   <label htmlFor="p-price" className="mb-1 block text-sm font-medium">Цена *</label>
                   <input id="p-price" required inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} className={INPUT_CLASS} />
-                </div>
-                <div>
-                  <label htmlFor="p-currency" className="mb-1 block text-sm font-medium">Валюта</label>
-                  <select id="p-currency" value={form.currency} onChange={(e) => set({ currency: e.target.value as Currency })} className={INPUT_CLASS}>
-                    <option value="RUB">RUB (₽)</option>
-                    <option value="BYN">BYN (Br)</option>
-                  </select>
                 </div>
                 <div>
                   <label htmlFor="p-stock" className="mb-1 block text-sm font-medium">Остаток *</label>

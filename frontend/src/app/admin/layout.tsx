@@ -3,7 +3,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 
 export const metadata: Metadata = {
   title: "MarketHub — админ",
-  description: "Панель управления: дашборд, товары, заказы, синхронизация WB",
+  description: "Панель управления: дашборд, товары, заказы",
 };
 
 export default function AdminLayout({

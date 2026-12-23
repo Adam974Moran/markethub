@@ -39,12 +39,6 @@ public class Product {
     @Column(name = "image_url")
     private String imageUrl;
 
-    @Column(nullable = false)
-    private String source;
-
-    @Column(name = "external_id", unique = true)
-    private String externalId;
-
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -66,10 +60,6 @@ public class Product {
     public void setStock(int stock) { this.stock = stock; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
-    public String getSource() { return source; }
-    public void setSource(String source) { this.source = source; }
-    public String getExternalId() { return externalId; }
-    public void setExternalId(String externalId) { this.externalId = externalId; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

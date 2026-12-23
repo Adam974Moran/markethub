@@ -37,7 +37,7 @@ class ProductControllerTest {
 
     private ProductDto dto(long id, String sku) {
         return new ProductDto(id, sku, "Тест", "Brand", "Категория", 1000, "BYN", 5,
-                null, "MANUAL", null, "2026-12-22T00:00:00Z");
+                null, "2026-12-22T00:00:00Z");
     }
 
     @Test

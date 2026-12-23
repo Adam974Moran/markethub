@@ -1,4 +1,4 @@
-import { seedOrders, seedProducts, seedSyncRuns } from "./mock";
+import { seedOrders, seedProducts } from "./mock";
 import type {
   Order,
   OrderCreate,
@@ -8,7 +8,6 @@ import type {
   ProductCreate,
   ProductListParams,
   Stats,
-  SyncRun,
 } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8080";
@@ -62,7 +61,6 @@ function qs(params: Record<string, string | number | undefined>): string {
 
 let mockProducts: Product[] = [...seedProducts];
 let mockOrders: Order[] = [...seedOrders];
-let mockSyncRuns: SyncRun[] = [...seedSyncRuns];
 
 function paginate<T>(items: T[], page: number, size: number): Page<T> {
   return {
@@ -117,7 +115,7 @@ export async function getProduct(id: number): Promise<Product | null> {
 export async function createProduct(data: ProductCreate): Promise<Product> {
   if (USE_MOCK) {
     const id = Math.max(0, ...mockProducts.map((p) => p.id)) + 1;
-    const product: Product = { ...data, id, source: "MANUAL", externalId: null, updatedAt: nowIso() };
+    const product: Product = { ...data, id, updatedAt: nowIso() };
     mockProducts = [...mockProducts, product];
     return product;
   }
@@ -206,33 +204,8 @@ export async function updateOrderStatus(id: number, status: OrderStatus): Promis
 }
 
 // ---------------------------------------------------------------------------
-// Sync & stats
+// Stats
 // ---------------------------------------------------------------------------
-
-export async function runSync(source: "WB" = "WB", limit = 20): Promise<SyncRun> {
-  if (USE_MOCK) {
-    const run: SyncRun = {
-      id: Math.max(0, ...mockSyncRuns.map((r) => r.id)) + 1,
-      source,
-      status: "OK",
-      startedAt: nowIso(),
-      finishedAt: nowIso(),
-      upsertedCount: 0,
-      message: `Mock-синхронизация (limit=${limit})`,
-    };
-    mockSyncRuns = [run, ...mockSyncRuns];
-    return run;
-  }
-  return request<SyncRun>("/api/sync/run", {
-    method: "POST",
-    body: JSON.stringify({ source, limit }),
-  });
-}
-
-export async function getSyncRuns(): Promise<SyncRun[]> {
-  if (USE_MOCK) return [...mockSyncRuns];
-  return request<SyncRun[]>("/api/sync/runs");
-}
 
 export async function getStats(): Promise<Stats> {
   if (USE_MOCK) {
